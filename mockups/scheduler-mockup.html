@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>לוח אימונים - מוקאפ</title>
+<style>
+  :root{
+    --orange:#FF8714; --ink:#1C1C1E; --ink-2:#3A3A3C; --muted:#8E8E93;
+    --line:#E5E5EA; --bg:#F7F7FA; --card:#fff; --blue:#0A84FF;
+    --conflict-bg:#FFE3E3; --conflict-border:#E53935;
+    --shared-bg:#EAF3FF; --shared-border:#0A84FF;
+    --ok-bg:#EAF7EC; --region-a:#FDF3D8; --region-b:#E8F0FE; --region-c:#FCE8EC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,Helvetica,sans-serif;font-size:14px}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  header h1{font-size:18px;margin:0}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:none;background:#fff;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--ink-2)}
+  .seg button.active{background:var(--orange);color:#fff;font-weight:700}
+  .scope-btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;font-size:13px;cursor:pointer;color:var(--ink-2);display:flex;align-items:center;gap:6px}
+  .scope-btn.expanded{background:#EEF6FF;border-color:var(--blue);color:var(--blue);font-weight:700}
+  .week-nav{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+  .week-nav button{border:1px solid var(--line);background:#fff;border-radius:8px;width:28px;height:28px;cursor:pointer}
+
+  .event-banner{margin:14px 20px 0;background:linear-gradient(90deg,#FFF2E3,#FFE7C2);border:1px solid #FFD08A;border-radius:12px;padding:10px 16px;font-size:13px;display:flex;align-items:center;gap:10px;color:#8A5300}
+  .event-banner b{font-weight:800}
+
+  .board-wrap{padding:16px 20px 60px;overflow-x:auto}
+  table.board{border-collapse:collapse;width:100%;min-width:900px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  table.board th, table.board td{border:1px solid var(--line);padding:0;vertical-align:top}
+  table.board thead th{background:#fff;padding:10px 8px;font-size:12.5px;color:var(--ink-2);position:sticky;top:0;text-align:center}
+  table.board thead th.corner{background:#fafafa}
+  .region-row td{background:#fafafa;font-weight:800;padding:8px 12px;font-size:13px;color:var(--ink);border-top:2px solid var(--line)}
+  .row-label{padding:10px 12px;font-weight:700;font-size:13px;min-width:150px;background:#fff}
+  .row-label .sub{font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px}
+
+  .cell{min-width:130px;height:64px;padding:6px;cursor:pointer;transition:.12s;position:relative}
+  .cell:hover{filter:brightness(0.97)}
+  .cell.empty{color:var(--muted);font-size:12px;text-align:center;padding-top:22px}
+  .slot{border-radius:8px;padding:6px 8px;font-size:12px;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px}
+  .slot .time{font-size:10.5px;color:var(--ink-2)}
+  .slot .coach{font-weight:700}
+  .slot.normal{background:var(--ok-bg);border:1px solid #BFE3C4}
+  .slot.shared{background:var(--shared-bg);border:1.5px solid var(--shared-border)}
+  .slot.shared .tag{font-size:9.5px;font-weight:800;color:var(--shared-border);text-transform:uppercase;letter-spacing:.3px}
+  .slot.conflict{background:var(--conflict-bg);border:1.5px solid var(--conflict-border);animation:pulse 1.8s infinite}
+  .slot.conflict .coach{color:var(--conflict-border)}
+  .slot.conflict .warn{font-size:10.5px;color:var(--conflict-border);font-weight:800}
+  .slot.unavailable-hit{background:#FFF4E5;border:1.5px dashed #E5740A}
+  .slot.unavailable-hit .warn{font-size:10px;color:#E5740A;font-weight:800}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(229,57,53,.35)}70%{box-shadow:0 0 0 6px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}
+
+  .legend{display:flex;gap:16px;padding:0 20px 16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
+  .legend .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:5px;vertical-align:middle}
+
+  .coachview td.namecol{font-weight:800;padding:10px 12px}
+  .coachview .cellcount{font-size:11px;color:var(--muted)}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10}
+  .modal-backdrop.open{display:flex}
+  .modal{background:#fff;border-radius:16px;padding:20px;width:320px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .modal h3{margin:0 0 12px;font-size:15px}
+  .modal label{display:block;font-size:12px;color:var(--ink-2);margin:10px 0 4px}
+  .modal select,.modal input{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px}
+  .modal .warnbox{background:var(--conflict-bg);border:1px solid var(--conflict-border);color:var(--conflict-border);border-radius:8px;padding:8px 10px;font-size:12px;margin-top:10px;font-weight:700;display:none}
+  .modal .warnbox.show{display:block}
+  .modal .actions{display:flex;gap:8px;margin-top:16px}
+  .modal button.primary{flex:1;background:var(--orange);color:#fff;border:none;border-radius:8px;padding:10px;font-weight:700;cursor:pointer}
+  .modal button.secondary{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📅 לוח אימונים - קיץ</h1>
+  <div class="toolbar">
+    <div class="week-nav">
+      <button>◀</button><span>שבוע 12.7 - 17.7</span><button>▶</button>
+    </div>
+    <div class="seg">
+      <button class="active" id="viewTeam">לפי קבוצה</button>
+      <button id="viewCoach">לפי מאמן</button>
+    </div>
+    <button class="scope-btn" id="scopeBtn">🏠 הבסיס שלי בלבד</button>
+  </div>
+</header>
+
+<div class="event-banner">
+  ⚠️ <b>אירוע: מחנה קיץ - מחוז מרכז</b> · 13.7-15.7 · הקבוצות המשתתפות מסומנות למטה, יש לבדוק את האימונים הרגילים שלהן
+</div>
+
+<div class="legend">
+  <span><span class="dot" style="background:var(--ok-bg);border:1px solid #BFE3C4"></span>אימון רגיל</span>
+  <span><span class="dot" style="background:var(--shared-bg);border:1px solid var(--shared-border)"></span>אימון משותף (מספר קבוצות/מאמנים)</span>
+  <span><span class="dot" style="background:var(--conflict-bg);border:1px solid var(--conflict-border)"></span>התנגשות מאמן</span>
+  <span><span class="dot" style="background:#FFF4E5;border:1px solid #E5740A"></span>מאמן לא זמין</span>
+</div>
+
+<div class="board-wrap">
+  <table class="board" id="boardTeam">
+    <thead>
+      <tr>
+        <th class="corner">קבוצה</th>
+        <th>ראשון<br/>12.7</th>
+        <th>שני<br/>13.7</th>
+        <th>שלישי<br/>14.7</th>
+        <th>רביעי<br/>15.7</th>
+        <th>חמישי<br/>16.7</th>
+      </tr>
+    </thead>
+    <tbody id="teamBody"></tbody>
+  </table>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3 id="modalTitle">עריכת משבצת</h3>
+    <label>מאמן</label>
+    <select id="coachSelect">
+      <option value="">בחר מאמן...</option>
+      <option value="רועי">רועי</option>
+      <option value="קורן">קורן</option>
+      <option value="אסא">אסא</option>
+      <option value="שטראוובר">שטראוובר</option>
+      <option value="אורי לוי">אורי לוי</option>
+    </select>
+    <label>שעה</label>
+    <input type="text" id="timeInput" placeholder="18:00-20:00" />
+    <div class="warnbox" id="warnBox"></div>
+    <div class="actions">
+      <button class="primary" id="saveBtn">שמור</button>
+      <button class="secondary" id="cancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DAYS = ['ראשון 12.7','שני 13.7','שלישי 14.7','רביעי 15.7','חמישי 16.7'];
+
+// Sample data mirroring the structure from the real sheet
+const REGIONS = [
+  { name: 'מרכז', base: 'רעננה', teams: [
+      { name: 'כפר סבא - צעירים', slots: [null, {coach:'קורן', time:'19:30', type:'normal', conflict:true}, null, null, null] },
+      { name: 'רעננה - צעירים', slots: [null, {coach:'קורן', time:'19:30', type:'normal', conflict:true}, null, null, null] },
+      { name: 'חוף נוער (שרון)', slots: [
+          {coach:'רועי, אסא', time:'18:00-20:00', type:'shared', teams:'3 קבוצות'},
+          null, null, null,
+          {coach:'שטראוובר', time:'18:00', type:'normal'}
+      ]},
+  ]},
+  { name: 'צפון', base: 'קריית ביאליק', teams: [
+      { name: 'קריית אונו - צעירים', slots: [null, {coach:'נועם להט', time:'19:30', type:'normal'}, null, null, null] },
+      { name: 'תל אביב - צעירים', slots: [null, {coach:'ילין', time:'19:30', type:'normal'}, {coach:'אורי לוי', time:'unavail', type:'unavailable'}, null, null] },
+  ]},
+];
+
+const COACH_BOOKINGS = {}; // coachName -> [dayIndex]: cell info, built from REGIONS for conflict lookups
+
+function buildCoachIndex(){
+  const idx = {};
+  REGIONS.forEach(r => r.teams.forEach(t => t.slots.forEach((s,i) => {
+    if(!s || !s.coach) return;
+    s.coach.split(',').map(c=>c.trim()).forEach(c=>{
+      idx[c] = idx[c] || Array(DAYS.length).fill(0);
+      idx[c][i]++;
+    });
+  })));
+  return idx;
+}
+
+const UNAVAILABLE = { 'אורי לוי': [2] }; // day index 2 = שלישי
+
+function renderTeamBoard(){
+  const body = document.getElementById('teamBody');
+  body.innerHTML = '';
+  REGIONS.forEach(region => {
+    const trRegion = document.createElement('tr');
+    trRegion.className = 'region-row';
+    const td = document.createElement('td');
+    td.colSpan = DAYS.length + 1;
+    td.textContent = `מחוז ${region.name} · בסיס ${region.base}`;
+    trRegion.appendChild(td);
+    body.appendChild(trRegion);
+
+    region.teams.forEach(team => {
+      const tr = document.createElement('tr');
+      const labelTd = document.createElement('td');
+      labelTd.className = 'row-label';
+      labelTd.innerHTML = `${team.name}`;
+      tr.appendChild(labelTd);
+
+      team.slots.forEach((slot, dayIdx) => {
+        const td = document.createElement('td');
+        td.className = 'cell';
+        td.onclick = () => openModal(team.name, dayIdx, slot);
+        if(!slot){
+          td.classList.add('empty');
+          td.textContent = '+ הוסף';
+        } else if(slot.type === 'unavailable'){
+          td.innerHTML = `<div class="slot unavailable-hit"><span class="coach">${slot.coach}</span><span class="warn">⚠ לא זמין ביום זה</span></div>`;
+        } else if(slot.conflict){
+          td.innerHTML = `<div class="slot conflict"><span class="coach">${slot.coach}</span><span class="time">${slot.time}</span><span class="warn">⚠ כפול - גם בקבוצה אחרת</span></div>`;
+        } else if(slot.type === 'shared'){
+          td.innerHTML = `<div class="slot shared"><span class="tag">אימון משותף</span><span class="coach">${slot.coach}</span><span class="time">${slot.time} · ${slot.teams}</span></div>`;
+        } else {
+          td.innerHTML = `<div class="slot normal"><span class="coach">${slot.coach}</span><span class="time">${slot.time}</span></div>`;
+        }
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+  });
+}
+
+function renderCoachBoard(){
+  const coachIdx = buildCoachIndex();
+  const body = document.getElementById('teamBody');
+  body.innerHTML = '';
+  Object.keys(coachIdx).forEach(coach => {
+    const tr = document.createElement('tr');
+    const labelTd = document.createElement('td');
+    labelTd.className = 'row-label';
+    labelTd.textContent = coach;
+    tr.appendChild(labelTd);
+    DAYS.forEach((d,i) => {
+      const td = document.createElement('td');
+      td.className = 'cell';
+      const count = coachIdx[coach][i];
+      const unavail = (UNAVAILABLE[coach]||[]).includes(i);
+      if(unavail){
+        td.innerHTML = `<div class="slot unavailable-hit"><span class="warn">⚠ לא זמין</span></div>`;
+      } else if(count > 1){
+        td.innerHTML = `<div class="slot conflict"><span class="coach">${count} אימונים</span><span class="warn">⚠ התנגשות</span></div>`;
+      } else if(count === 1){
+        td.innerHTML = `<div class="slot normal"><span class="coach">1 אימון</span></div>`;
+      } else {
+        td.className = 'cell empty';
+        td.textContent = '-';
+      }
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+}
+
+// --- modal / live conflict check demo ---
+let modalCtx = null;
+function openModal(teamName, dayIdx, slot){
+  modalCtx = { teamName, dayIdx };
+  document.getElementById('modalTitle').textContent = `${teamName} · ${DAYS[dayIdx]}`;
+  document.getElementById('coachSelect').value = slot && slot.coach && !slot.coach.includes(',') ? slot.coach : '';
+  document.getElementById('timeInput').value = slot ? slot.time : '';
+  document.getElementById('warnBox').className = 'warnbox';
+  document.getElementById('modalBackdrop').classList.add('open');
+  checkConflict();
+}
+function closeModal(){
+  document.getElementById('modalBackdrop').classList.remove('open');
+}
+function checkConflict(){
+  const coach = document.getElementById('coachSelect').value;
+  const warnBox = document.getElementById('warnBox');
+  if(!coach){ warnBox.className='warnbox'; return; }
+  const idx = buildCoachIndex();
+  const dayIdx = modalCtx.dayIdx;
+  const already = (idx[coach] && idx[coach][dayIdx]) || 0;
+  const unavail = (UNAVAILABLE[coach]||[]).includes(dayIdx);
+  if(unavail){
+    warnBox.textContent = `⚠ ${coach} סימן/ה שהוא/היא לא זמין/ה ב${DAYS[dayIdx]}`;
+    warnBox.className = 'warnbox show';
+  } else if(already > 0){
+    warnBox.textContent = `⚠ ${coach} כבר משובץ/ת ל-${already} אימון/ים אחר/ים ב${DAYS[dayIdx]}`;
+    warnBox.className = 'warnbox show';
+  } else {
+    warnBox.className = 'warnbox';
+  }
+}
+document.getElementById('coachSelect').addEventListener('change', checkConflict);
+document.getElementById('cancelBtn').onclick = closeModal;
+document.getElementById('saveBtn').onclick = closeModal;
+document.getElementById('modalBackdrop').addEventListener('click', (e)=>{ if(e.target.id==='modalBackdrop') closeModal(); });
+
+document.getElementById('viewTeam').onclick = () => {
+  document.getElementById('viewTeam').classList.add('active');
+  document.getElementById('viewCoach').classList.remove('active');
+  renderTeamBoard();
+};
+document.getElementById('viewCoach').onclick = () => {
+  document.getElementById('viewCoach').classList.add('active');
+  document.getElementById('viewTeam').classList.remove('active');
+  renderCoachBoard();
+};
+document.getElementById('scopeBtn').onclick = function(){
+  this.classList.toggle('expanded');
+  this.textContent = this.classList.contains('expanded') ? '🌍 מציג הכל' : '🏠 הבסיס שלי בלבד';
+};
+
+renderTeamBoard();
+</script>
+</body>
+</html>
